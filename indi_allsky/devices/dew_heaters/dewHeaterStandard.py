@@ -23,17 +23,17 @@ class DewHeaterStandard(DewHeaterBase):
         pin1 = getattr(board, pin_1_name)
 
         self.pin = digitalio.DigitalInOut(pin1)
-        self.pin.direction = digitalio.Direction.OUTPUT
 
+        # FIXME old code clean this up before sending in PR -geeksville
+        #self.pin.direction = digitalio.Direction.OUTPUT
+        # old code always used PUSH_PULL but instead we should give the option of open-drain
+        # oops rasberry pi doesn't implement open drain
+        # drive_mode = digitalio.DriveMode.OPEN_DRAIN
+        # self.pin.switch_to_output(drive_mode=drive_mode)
 
         if invert_output:
             logger.warning('Dew heater logic reversed')
-            self.ON = 0
-            self.OFF = 1
-        else:
-            self.ON = 1
-            self.OFF = 0
-
+        self.invert_output = invert_output
 
         self._state = -1
 
@@ -52,13 +52,18 @@ class DewHeaterStandard(DewHeaterBase):
 
         if new_state_b:
             logger.warning('Set dew heater state: 100%')
-            self.pin.value = self.ON
             self._state = 100
         else:
             logger.warning('Set dew heater state: 0%')
-            self.pin.value = self.OFF
             self._state = 0
 
+        if self.invert_output:
+            new_state_b = not new_state_b
+
+        if new_state_b:
+            self.pin.switch_to_output(value=False)
+        else:
+            self.pin.switch_to_input()
 
     def disable(self):
         self.state = 0
